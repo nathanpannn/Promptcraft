@@ -32,7 +32,7 @@ function notes(tag,previous,files,summary){
     '[Compare '+previous+' with '+tag+']('+base+'/compare/'+previous+'...'+tag+')',
     '## Updating',
     'Windows v1.1.0 and later check for updates when you open Promptcraft.exe. For a first install or an upgrade from v1.0.0, extract the entire Windows ZIP and open Promptcraft.exe. This unsigned build includes Node.js.',
-    'Reload the website for the latest web app. The standalone HTML file stays offline, so download a fresh copy for this version.',
+    'Reload the website for the latest web app. For standalone HTML, download a fresh copy for this version.',
     marker
   ].join('\n\n');
 }

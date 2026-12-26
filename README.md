@@ -8,11 +8,21 @@ Turn a short idea into a detailed prompt for the Codex session working on your p
 
 ## Open the app
 
-**Windows** — Extract the entire release ZIP and double-click **Promptcraft.exe**. This unsigned build includes Node.js. Keep the launcher, `server.cjs`, `runtime` and `public` together. The launcher opens a local app window in Microsoft Edge or your default browser. Sign in to the Codex CLI on your computer for AI generation. The local server stops after ten minutes without a connected window.
+**Windows** — Extract the entire release ZIP and double-click **Promptcraft.exe**. This unsigned build includes Node.js. Keep the launcher, `server.cjs`, `runtime` and `public` together. The launcher opens a local app window in Microsoft Edge or your default browser. For AI generation, use a signed-in Codex CLI or [configure an API key](#use-an-openai-compatible-api). The local server stops after ten minutes without a connected window.
 
 **Browser** — Use the [web app](https://nathanpannn.github.io/Promptcraft/) or save and open **Promptcraft.html**. Both include folder scanning, reusable profiles, the local generator and revision history. They work without a Codex account. For private projects, use the downloaded version or local server. Browser storage is shared with other pages on the same origin. Each edition can have a separate history.
 
 **From source** — With Node.js 20 or newer installed, run `node server.cjs` or double-click **Start Promptcraft.cmd**. Open [Promptcraft](http://127.0.0.1:47321) and keep the console open while you use it. The app has no runtime npm dependencies. For offline use, open [public/index.html](public/index.html) directly.
+
+## Use an OpenAI-compatible API
+
+1. Open **Settings → API**. Enter the provider’s **Base URL**, including the version path if needed. The OpenAI default is `https://api.openai.com/v1`. Use HTTPS, or HTTP for a local server on `localhost` or `127.0.0.1`.
+2. Choose **Responses API** (`/responses`) or **Chat Completions** (`/chat/completions`). Enter a model ID your key can access. The editable default is [gpt-4.1-mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini).
+3. Paste the **API key** without a `Bearer` prefix and click **Done**. Verify the host and model above **Generate prompt**. Only **Generate** and **Refine** call the provider. Usage may incur charges.
+
+Promptcraft remembers the URL, format and model in browser storage. Put credentials only in the key field. The key stays in memory for this tab. Reloading, closing the tab, switching generators or choosing **Forget key** clears it. Changing the URL requires entering a key again.
+
+Use a trusted device and provider. The Windows and local server editions route API requests through your machine. The website and HTML file send requests directly from the browser, which exposes the key to that browser environment and requires the provider to allow cross-origin requests (CORS). Prefer the local app, especially with sensitive data. Review [OpenAI’s API key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
 
 ## Windows updates
 
@@ -24,7 +34,7 @@ The launcher verifies the expected GitHub repository, release and publisher, the
 
 Verified versions are kept in `%LOCALAPPDATA%\Promptcraft\Updates`, separate from browser history and profiles. The launcher checks the installed files using a Windows-protected record. It keeps the two most recent verified copies and falls back to the original download if needed. Keep using the same browser profile and port to retain your work.
 
-Hold **Shift** while starting the original launcher to bypass updates. If another version is running, close its windows and allow the local server to stop first. Running as administrator also bypasses updates. To reset only the update cache, close Promptcraft and rename the **Updates** folder. Direct Node.js launches skip the updater. The web app updates when you reload it, and the standalone HTML download stays offline.
+Hold **Shift** while starting the original launcher to bypass updates. If another version is running, close its windows and allow the local server to stop first. Running as administrator also bypasses updates. To reset only the update cache, close Promptcraft and rename the **Updates** folder. Direct Node.js launches skip the updater. Reload the web app or download a fresh copy of the standalone HTML for updates.
 
 ## Create a prompt
 
@@ -48,7 +58,7 @@ For example, add this context to the graphics idea to narrow the plan.
 
 The scanner uses filenames, declarations, known source patterns and tightly limited documentation matches. It recognizes common game engines, web frameworks, services, build settings, languages, relative imports, scenes, routing, checks and explicit targets. It can miss custom arrangements or infer the wrong primary technology in a mixed repository. Verify the main project type and any commands. A blank field means the scanner found no supported evidence. It does not run the code or test suite.
 
-Analysis stays in the browser. Only reviewed profile fields, including selected relative paths, reach Codex when you generate in Codex mode. Raw scanned files, absolute paths, scan reports and folder handles are excluded. Explicit **Attach context** uploads are separate. Sensitive filenames, hidden directories, dependencies, build output and caches are filtered. Media and binary game resources are counted by filename only. These filters cannot identify every sensitive name. Review the draft before using it.
+Analysis stays in the browser. Only reviewed profile fields, including selected relative paths, reach Codex or your API provider when you generate online. Raw scanned files, absolute paths, scan reports and folder handles are excluded. Explicit **Attach context** uploads are separate. Sensitive filenames, hidden directories, dependencies, build output and caches are filtered. Media and binary game resources are counted by filename only. These filters cannot identify every sensitive name. Review the draft before using it.
 
 Each scan considers up to 24,000 entries, 18 nested folders and 160 text samples. Six reads can run together. The first 48,000 bytes of each manifest, configuration, documentation or HTML file and 12,288 bytes of other source files are eligible, with a 3 MiB total cap. A folder input may enumerate the whole selection before Promptcraft receives it. If a scan is incomplete, select a smaller project folder.
 
@@ -66,7 +76,7 @@ For your own work, start with **New prompt**. Enter a short request, then open *
 
 ## Refine a prompt
 
-Click **Refine** below the result and describe just the change you want. For example, try “Keep the sky realistic at sunset and make reflections work when an object leaves the screen.” Press **Ctrl + Enter** or click **Refine prompt**. Codex gets the selected prompt, your feedback, the original idea and settings, and matching attached context. It does not receive the rest of the revision history. Local mode appends requirements and relevant suggestions to the existing draft. It cannot rewrite the whole document like Codex can.
+Click **Refine** below the result and describe just the change you want. For example, try “Keep the sky realistic at sunset and make reflections work when an object leaves the screen.” Press **Ctrl + Enter** or click **Refine prompt**. Codex or the selected API provider gets the displayed prompt, your feedback, the original idea and settings, and matching attached context. The rest of the revision history stays in the browser. Local mode appends requirements and relevant suggestions to the existing draft.
 
 Use the version selector to revisit any draft. **Compare** shows removed and added lines. For a large rewrite, the comparison may show the entire changed passage together. **Copy prompt** and **Download** always use the selected version’s clean Markdown. **Original** restores the first draft without deleting newer ones. Both manual edits and refinements create a new version. Refine any earlier version to try another direction.
 
@@ -89,9 +99,9 @@ If you cancel or a request fails, the last good version remains available and th
 
 **Codex** uses the signed-in Codex CLI when available. Generating a prompt sends the idea, settings, applied profile and attached text through that account, using its allowance. The CLI runs in a temporary directory in read-only, ephemeral mode with shell tools, plugins, apps, web search and subagents disabled. Folder scanning runs separately in the browser. The receiving agent only sees the prompt you give it.
 
-**Local generator** uses rules, topic-specific suggestions and templates. It can infer a stack from names and text, but does not interpret arbitrary code. Use Settings to switch modes. An unsuccessful Codex request offers an explicit local retry.
+**API** uses the [provider you configure](#use-an-openai-compatible-api). It sends the prompt-writing instructions, idea, constraints, applied profile and explicit text attachments to that provider. The provider’s own data policies apply. Check its terms before sending private information.
 
-In Codex mode, the active profile and any attached text go to Codex when you generate. Refine uses the displayed prompt’s original profile. Local mode inspects supported manifests for known dependencies, version constraints, renderer settings and validation script names. It never runs scripts. The declared version may differ from the installed version. Use the stack selector to override automatic detection.
+**Local** works offline with rules and templates. It inspects supported manifests for known dependencies, version constraints, renderer settings and validation script names. It never runs scripts. The declared version may differ from the installed version. Use the stack selector to override automatic detection. A failed Codex or API request offers an explicit local retry.
 
 The server listens only on 127.0.0.1. History and bookmarks use browser storage. The app keeps up to 40 unsaved history items, plus bookmarks. Attached files are omitted from storage. The idea, constraints, prompts, revisions and feedback can contain project details. The app stores file names and content fingerprints to verify reattachments. Turn off history or clear unsaved items in Settings.
 
@@ -116,6 +126,7 @@ If a job fails, open the run in Actions and rerun the failed jobs. A retry can r
 
 - Run `npm test` for unit tests, including the release planner and publisher. Run `npm run test:browser` after building the browser files for all five browser suites.
 - Run `node tests/revisions.cjs` with Playwright and Chrome for offline and controlled revision tests.
+- Run `node tests/api.cjs` after generating the browser build to test both API formats, key handling, project context and errors against a local mock provider.
 - Run `node tests/profiles.cjs` with Playwright and Chrome for project management, import, privacy, storage failures and revision isolation.
 - Run `node tests/folders.cjs` with Playwright and Chrome for the folder input, browser directory handles, cancellation, rescan, local file mode, isolated Codex requests and a local scan of Promptcraft itself.
 - Run `node tests/live.cjs --folders` to generate and refine the folder improvement plan with your Codex allowance. It sends a feature request and the generated draft and replaces the associated example Markdown files. It does not send a folder.

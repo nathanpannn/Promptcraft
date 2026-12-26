@@ -22,7 +22,7 @@ function standalone(){
       return '<script>'+js+'</script>';
     });
   if(!hashes.length||!html.includes('data-standalone')||html.includes('<script src='))throw Error('Incomplete browser build.');
-  const csp="default-src 'none'; connect-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src "+hashes.join(' ');
+  const csp="default-src 'none'; connect-src https: http://localhost:* http://127.0.0.1:*; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src "+hashes.join(' ');
   return html.replace('<head>','<head>\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     .replace('</body>',()=>'\n<!-- Inter font license\n'+source('Inter-LICENSE.txt')+'\n-->\n</body>');
 }

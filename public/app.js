@@ -9,6 +9,9 @@ const state={preferCodex:true,history:true,items:[],...read()};
 let lastStored=JSON.stringify(read());
 let online=false, attachments=[], current=null, request=null, page='builder', toastTimer, copyTimer;
 let loadingFiles=null, statusReady=null;
+const standalone=!['127.0.0.1','localhost'].includes(location.hostname) || document.documentElement.hasAttribute('data-standalone');
+// Only public preferences go in state. Each tab must supply its own key.
+let apiConnection=null;
 let desktopVersion='';
 let draftEpoch=0, canRefine=false, canProfile=false, comparing=false;
 const feedbackDrafts=new WeakMap();
@@ -18,7 +21,8 @@ const selected=()=>versionAt(selectedIndex());
 const versionCount=()=>1+(current?.revisions?.length||0);
 const versionName=i=>i===0?'Original':'Version '+(i+1);
 const refining=()=>!$('refinement').hidden;
-const usingAI=()=>online && state.preferCodex;
+const generator=()=>state.preferAPI?'API':online && state.preferCodex?'Codex':'Local';
+const destination=()=>apiConnection?new URL(apiConnection.settings.baseUrl).host:generator();
 const editing=()=>!$('editor').hidden;
 const id=()=>Date.now()+'-'+Math.random().toString(36).slice(2,9);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -141,7 +145,7 @@ function contextStatus(){
   const changed=Object.keys(d).some(k=>k!=='files' && k!=='profile' && d[k]!==current.data[k]) || attachments.length!==files.length ||
     !Brief.same(d.profile,current.data.profile);
   const provider=selected().provider || current.provider;
-  const newProvider=provider && provider!==(usingAI()?'codex':'local');
+  const newProvider=provider && provider!==generator().toLowerCase();
   const messages=[];
   if(changed || missing.length) messages.push(current.data.profile?.name?
     'Showing the earlier prompt for '+current.data.profile.name+'. Generate to use your changes.':'Inputs changed. Generate a new prompt to use them.');
@@ -155,7 +159,9 @@ function updateStatus(){
   $('stale').textContent=message;
   if(refining() && current) {
     $('feedback-label').textContent='Refine '+versionName(selectedIndex()).toLowerCase();
-    $('feedback-note').textContent=(current.data.profile?.name?'Project · '+current.data.profile.name+'. ':'')+(usingAI()?'Codex revises this version using its original inputs.':'Local mode adds guidance to this version without rewriting it.')+
+    $('feedback-note').textContent=(current.data.profile?.name?'Project · '+current.data.profile.name+'. ':'')+
+      (generator()==='Local'?'Local mode adds guidance to this version without rewriting it.':
+       generator()==='API'?'Refining sends this version, feedback and original inputs to '+destination()+'.':'Codex revises this version using its original inputs.')+
       (missing?.length?' Missing files will be left out.':'');
   }
 }
@@ -330,6 +336,7 @@ function warn(message,button,act) {
   line.hidden=false;
 }
 function setBusy(value,isRevision=false){
+  $('provider').disabled=$('settings').disabled=value;
   $('composer').querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=value);
   $('result').setAttribute('aria-busy',String(value));
   if(value) {
@@ -339,18 +346,32 @@ function setBusy(value,isRevision=false){
     $('output').classList.remove('diff','more');
     $('output').scrollTop=0;
     $('output').innerHTML=blank('spinner',isRevision?'Refining your prompt…':'Building your prompt…',
-      isRevision?'Codex is applying your feedback to a new version.':'Codex is turning your idea and project context into a plan.',
+      destination()+(isRevision?' is applying your feedback to a new version.':' is turning your idea and project context into a plan.'),
       '<button id="cancel">Cancel generation</button>');
     $('output').querySelector('.tile').classList.add('loading');
     $('cancel').onclick=()=>request?.abort();
     $('alert').hidden=true;
-    $('source').textContent='Codex';
+    $('source').textContent=generator();
     $('words').textContent='Generating';
   }
   $('generate').querySelector('span').textContent=value?'Generating…':'Generate prompt';
 }
 function revealResult() {
   if(innerWidth<=900 || $('result').getBoundingClientRect().top<0) $('result').scrollIntoView({behavior:smooth(),block:'start'});
+}
+async function generateOnline(payload,connection,signal) {
+  if(connection && standalone)return PromptAPI.generate(connection,Planner.instructionParts(payload),signal);
+  // Only the local server handles this route. It validates the inputs and sends
+  // the provider request without requiring CORS support from the model host.
+  const headers={'Content-Type':'application/json'};
+  if(connection)headers.Authorization='Bearer '+connection.key;
+  const r=await fetch(connection?'/api/provider':'/api/generate',{
+    method:'POST',headers,signal,redirect:'error',credentials:'omit',mode:'same-origin',
+    body:JSON.stringify(connection?{settings:connection.settings,input:payload}:payload)
+  });
+  const json=await r.json();
+  if(!r.ok || !json.result)throw Error(json.error||'No prompt was returned.');
+  return json.result;
 }
 async function generate(local=false,isRevision=false) {
   const epoch=draftEpoch;
@@ -367,35 +388,40 @@ async function generate(local=false,isRevision=false) {
     if(!d.stack) $('custom').setCustomValidity('Enter a technology or choose Auto-detect.');
     if(!$('composer').reportValidity()) return;
   }
-  const ai=usingAI() && !local;
+  const source=local?'Local':generator();
   let result;
-  if(ai) {
-    if(d.profile && !canProfile){
+  if(source!=='Local') {
+    if(source==='API' && !apiConnection){
+      settings();
+      $('api-key').focus();
+      return;
+    }
+    if(source==='Codex' && d.profile && !canProfile){
       warn('Restart Promptcraft to include the project profile in Codex.','Use local',()=>generate(true,isRevision));
       return;
     }
-    if(isRevision && !canRefine){
+    if(source==='Codex' && isRevision && !canRefine){
       warn('Restart the Promptcraft server for Codex revisions.','Use local',()=>generate(true,true));
       return;
     }
     const controller=new AbortController();
+    const timer=source==='API'?setTimeout(()=>controller.abort(new DOMException('API request timed out. Try less context.','TimeoutError')),150000):null;
     request=controller;
     setBusy(true,isRevision);
     revealResult();
     try {
       const payload={...d,files:d.files.map(({name,text})=>({name,text}))};
-      const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
-      const json=await r.json();
+      result=await generateOnline(payload,source==='API'?apiConnection:null,controller.signal);
       controller.signal.throwIfAborted();
-      if(!r.ok || !json.result) throw Error(json.error||'No prompt was returned.');
-      result=json.result;
     } catch(e) {
       showResult(current);
       if(isRevision) showFeedback(true);
-      if(e.name==='AbortError') notify('Generation cancelled');
+      if(controller.signal.reason?.name==='TimeoutError')warn('API request timed out. Try less context.','Use local',()=>generate(true,isRevision));
+      else if(controller.signal.aborted || e.name==='AbortError') notify('Generation cancelled');
       else warn(e instanceof TypeError?'Cannot reach Promptcraft. Restart the local app.':e.message,'Use local',()=>generate(true,isRevision));
       return;
     } finally {
+      clearTimeout(timer);
       request=null;
       setBusy(false);
       updateForm();
@@ -406,7 +432,6 @@ async function generate(local=false,isRevision=false) {
     warn('This prompt exceeds 40,000 characters. Shorten the prompt or feedback and try again.');
     return;
   }
-  const source=ai?'Codex':'Local';
   if(isRevision) {
     if(result===initial.result){
       showResult(current);
@@ -418,7 +443,7 @@ async function generate(local=false,isRevision=false) {
     if(addVersion(result,source,feedback,source.toLowerCase())) notify(versionName(selectedIndex())+' ready');
   } else {
     showResult(makeItem(d,result,source));
-    if(storeItem()) notify(ai?'Codex prompt ready':'Local prompt ready');
+    if(storeItem()) notify(source+' prompt ready');
   }
   revealResult();
 }
@@ -482,24 +507,93 @@ function confirmEdit(fn) {
   confirmAction('Discard edits?','You have unapplied changes to the prompt.','Discard edits',proceed);
 }
 function settings() {
-  const checked=v=>v?' checked':'';
-  modal('Settings',
-    (desktopVersion?'<p><strong>Promptcraft v'+escapeHTML(desktopVersion)+' for Windows</strong>Promptcraft.exe checks GitHub at startup and installs new stable releases. Hold Shift while opening it to run the bundled version.</p>':'')+
-    '<a class="link" id="release-notes" target="_blank" rel="noopener noreferrer" href="https://github.com/nathanpannn/Promptcraft/releases/'+
-      (desktopVersion?'tag/v'+encodeURIComponent(desktopVersion):'latest')+'">'+(desktopVersion?'What’s new in v'+escapeHTML(desktopVersion):'View the latest release')+' '+icon('right')+'</a>'+
-    '<label class="option"><input type="radio" name="provider" value="codex"'+checked(usingAI())+(online?'':' disabled')+'><span><b>Codex</b>'+
-    (online?'Uses your signed-in Codex CLI. Generating sends your idea, applied project details, constraints and attached text to Codex and uses your account allowance.':
-      'Run Start Promptcraft.cmd with Node.js installed and the Codex CLI signed in to enable AI generation.')+'</span></label>'+
-    '<label class="option"><input type="radio" name="provider" value="local"'+checked(!usingAI())+'><span><b>Local generator</b>Uses project details, built-in recipes and recognized dependencies in attached files. It runs offline and does not execute project code.</span></label>'+
-    '<label class="check"><input type="checkbox" id="remember"'+checked(state.history)+'>Keep recent prompts in this browser</label>'+
-    '<p>History stores up to 40 recent prompts with revisions and feedback. Saved prompts stay until removed. File names and fingerprints help verify reattachments. Files are excluded, but results may mention project details.</p>'+
-    '<div class="actions">'+(state.items.some(i=>!i.saved)?'<button id="clear">Clear history</button>':'')+'<button class="primary" id="settings-ok">Done</button></div>');
+  modal('Settings',$('settings-template').innerHTML);
+  const provider=()=>document.querySelector('input[name=provider]:checked').value;
+  const choose=name=>document.querySelector('input[name=provider][value="'+name+'"]');
+  choose(generator().toLowerCase()).checked=true;
+  choose('codex').disabled=!online;
+  choose('codex').parentElement.title=online?'Use your signed-in Codex CLI':'Open the local app with the Codex CLI signed in';
+  const prefs=state.api || PromptAPI.defaults;
+  const key=$('api-key'),base=$('api-base'),error=$('api-error');
+  base.value=prefs.baseUrl;
+  $('api-model').value=prefs.model;
+  $('api-format').value=prefs.format;
+  $('remember').checked=state.history;
+  $('clear').hidden=!state.items.some(i=>!i.saved);
+  const releases=$('release-notes');
+  releases.href='https://github.com/nathanpannn/Promptcraft/releases/'+(desktopVersion?'tag/v'+encodeURIComponent(desktopVersion):'latest');
+  releases.textContent=desktopVersion?'What’s new in v'+desktopVersion:'View the latest release';
+  releases.insertAdjacentHTML('beforeend',icon('right'));
+  if(desktopVersion){
+    $('desktop-note').hidden=false;
+    $('desktop-note').textContent='Promptcraft v'+desktopVersion+' for Windows checks for updates on startup. Hold Shift at launch to use the bundled version.';
+  }
+  // Never put the active key back in the DOM or reuse it after a URL edit.
+  let reuse=!!apiConnection;
+  function updateKey(){
+    key.placeholder=reuse?'Key set in this tab · Type to replace':apiConnection?'URL changed · Enter a key for this URL':'Paste your API key';
+    $('api-forget').hidden=!apiConnection;
+  }
+  function clearError(){
+    error.hidden=true;
+    $('api-fields').querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+  }
+  function updateGenerator(){
+    const mode=provider();
+    $('api-fields').hidden=mode!=='api';
+    $('generator-note').textContent={
+      local:'Builds a prompt offline with templates and project details. '+(online?'Your files stay on this device.':'For Codex, open the local app with the Codex CLI signed in.'),
+      codex:'Uses your signed-in Codex CLI and account allowance. Generation sends your idea, constraints, applied profile and attached text to Codex.',
+      api:'Use an OpenAI-compatible provider you trust. '+(standalone?'This browser sends requests directly. Use a restricted key on a private device.':'Requests go through the local Promptcraft server.')
+    }[mode];
+    clearError();
+  }
+  updateKey();
+  updateGenerator();
+  $('generators').onchange=updateGenerator;
+  $('api-fields').oninput=clearError;
+  base.oninput=()=>{
+    reuse=false;
+    key.value='';
+    updateKey();
+  };
+  $('api-forget').onclick=()=>{
+    apiConnection=null;
+    reuse=false;
+    key.value='';
+    clearError();
+    updateKey();
+    showConnection();
+    key.focus();
+  };
+  $('dialog').addEventListener('close',()=>{key.value=''},{once:true});
   $('settings-ok').onclick=()=>{
+    const mode=provider();
+    if(mode==='api'){
+      try {
+        const options={baseUrl:base.value,model:$('api-model').value,format:$('api-format').value};
+        const previous=reuse && base.value===apiConnection?.settings.baseUrl?apiConnection.key:'';
+        apiConnection=PromptAPI.configure(options,key.value || previous);
+        state.api=apiConnection.settings;
+      } catch(e) {
+        const field=$('api-'+e.field);
+        field.setAttribute('aria-invalid','true');
+        field.setAttribute('aria-errormessage','api-error');
+        (field.closest('.selectors') || field.closest('.field')).after(error);
+        error.textContent=e.message;
+        error.hidden=false;
+        field.focus();
+        error.scrollIntoView({block:'nearest'});
+        return;
+      }
+    } else apiConnection=null;
+    key.value='';
     state.history=$('remember').checked;
-    if(online) state.preferCodex=document.querySelector('input[name=provider]:checked').value==='codex';
+    state.preferAPI=mode==='api';
+    if(online)state.preferCodex=mode==='codex';
     persist();showConnection();$('dialog').close();
   };
-  if($('clear')) $('clear').onclick=()=>{
+  $('clear').onclick=()=>{
     $('dialog').close();
     confirmAction('Clear history?','This removes all unsaved entries. Saved prompts will stay available.','Clear history',()=>{
       state.items=state.items.filter(i=>i.saved);persist();showCollection();notify('History cleared');
@@ -508,10 +602,15 @@ function settings() {
 }
 function showConnection(){
   updateStatus();
-  $('provider').classList.toggle('online',usingAI());
-  $('connection').textContent=usingAI()?'Codex · Your account':'Local generator';
-  $('provider').title=usingAI()?'Using your signed-in Codex account. Change generator':'Using built-in templates. Change generator';
-  $('attach').title=usingAI()?'Attach text for Codex. Avoid private keys and passwords.':'Attach project files for local stack detection';
+  const mode=generator(),api=mode==='API';
+  $('provider').classList.toggle('online',mode==='Codex' || !!apiConnection);
+  $('connection').textContent=api?(apiConnection?'API · '+apiConnection.settings.model:'API · Add key'):
+    mode==='Codex'?'Codex · Your account':'Local generator';
+  $('api-target').hidden=!api;
+  $('api-target').textContent=apiConnection?'API · '+destination()+' · '+apiConnection.settings.model:'Add your API key in Settings';
+  $('api-target').title='Change API settings';
+  $('provider').title=api?$('api-target').textContent:mode==='Codex'?'Using your signed-in Codex account. Change generator':'Using built-in templates. Change generator';
+  $('attach').title=mode==='Local'?'Attach project files for local stack detection':'Attach text for '+destination()+'. Avoid private keys and passwords.';
 }
 function showCollection() {
   if(page==='builder')return;
@@ -649,7 +748,7 @@ function init(){
       if(epoch!==draftEpoch) return false;
       if(next.reduce((n,f)=>n+f.text.length,0)>48000)return notify('Attach up to 48,000 characters of context in total.');
       attachments=next;renderFiles();
-      if(attachments.length) notify(usingAI()?'Attached text will go to Codex when you generate.':'Local mode checks recognized project files on this device.');
+      if(attachments.length) notify(generator()==='Local'?'Local mode checks recognized project files on this device.':'Attached text will go to '+destination()+' when you generate.');
       return true;
     }catch{notify('Could not read this file.')}
   };
@@ -688,10 +787,10 @@ function init(){
   $('help').onclick=()=>modal('How it works',
     '<p><strong>1. Describe the change</strong>Try an example or start a new prompt. Mention what you want to see, what is wrong now and what should stay the same.</p>'+
     '<p><strong>2. Add context</strong>Choose Scan folder to build a project profile locally. Review the findings, edit any fields and save to reuse them in new prompts. Scanned files stay on this device. Attach context separately to include up to five text files (48,000 characters total). Leave out keys and passwords.</p>'+
-    '<p><strong>3. Generate and review</strong>Press Ctrl + Enter. Codex mode uses your signed-in account and the attached text. Local mode uses built-in templates. You can change modes in Settings.</p>'+
+    '<p><strong>3. Generate and review</strong>Press Ctrl + Enter. Choose your signed-in Codex account, an OpenAI-compatible API or the offline local generator in Settings. Online modes send the applied profile and attached text with your idea.</p>'+
     '<p><strong>4. Refine or edit</strong>Refine uses the displayed prompt, its original inputs and your feedback. Select any version to compare it, copy it or start another revision. Generate starts a fresh prompt from the form.</p>'+
     '<p><strong>5. Hand off to Codex</strong>Copy the selected prompt into the Codex chat working on your project. This app does not change your project files.</p>');
-  $('settings').onclick=$('provider').onclick=settings;
+  $('settings').onclick=$('provider').onclick=$('api-target').onclick=settings;
   $('close').onclick=()=>$('dialog').close();
   $('dialog').onclick=e=>{
     const box=$('dialog').getBoundingClientRect();
@@ -714,11 +813,16 @@ function init(){
   });
   window.addEventListener('hashchange',navigate);
   window.addEventListener('storage',syncWindows);
+  window.addEventListener('pagehide',()=>{
+    apiConnection=null;
+    if($('api-key')){$('api-key').value='';$('dialog').close()}
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted)showConnection()});
   if(Profiles.hasActive()){fill(Profiles.withActive(defaults));showResult(null)}
   else loadExample(0);
   navigate();
   showConnection();
-  if(location.protocol!=='file:' && !document.documentElement.hasAttribute('data-standalone')) statusReady=fetch('/api/status').then(r=>r.json()).then(data=>{
+  if(!standalone) statusReady=fetch('/api/status').then(r=>r.json()).then(data=>{
     online=data.app==='Promptcraft'&&data.codex;
     canRefine=!!data.refinement;
     canProfile=!!data.profiles;

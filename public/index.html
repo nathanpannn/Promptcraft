@@ -82,6 +82,7 @@
         </div>
       </details>
       <div class="action">
+        <button type="button" id="api-target" hidden></button>
         <button type="submit" class="primary generate" id="generate"><i data-icon="sparkles"></i><span>Generate prompt</span><kbd>Ctrl ↵</kbd></button>
       </div>
     </form>
@@ -197,6 +198,47 @@
     </div>
   </form>
 </dialog>
+<template id="settings-template">
+  <fieldset class="field" id="generators">
+    <legend>Prompt generator</legend>
+    <div class="segments">
+      <label><input type="radio" name="provider" value="local"><span>Local</span></label>
+      <label><input type="radio" name="provider" value="codex"><span>Codex</span></label>
+      <label><input type="radio" name="provider" value="api"><span>API</span></label>
+    </div>
+  </fieldset>
+  <p id="generator-note"></p>
+  <div id="api-fields" hidden>
+    <label class="field">Base URL
+      <input id="api-base" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false" maxlength="1024">
+    </label>
+    <div class="selectors">
+      <label class="field">API type
+        <select id="api-format"><option value="responses">Responses API</option><option value="chat">Chat Completions</option></select>
+      </label>
+      <label class="field">Model
+        <input id="api-model" placeholder="Model ID" autocomplete="off" spellcheck="false" maxlength="200">
+      </label>
+    </div>
+    <div class="field">
+      <div class="key-row"><label for="api-key">API key</label><button class="link" id="api-forget" hidden>Forget key</button></div>
+      <input id="api-key" type="password" autocomplete="off" spellcheck="false" maxlength="4096" aria-describedby="key-note">
+      <span id="key-note">Kept in this tab until you reload, close it or change generators.</span>
+    </div>
+    <p id="api-error" role="alert" hidden></p>
+    <p id="api-notice">Generate and Refine send your idea, applied profile, attached text and any revision to the selected provider. API charges may apply.</p>
+  </div>
+  <div id="history-options">
+    <label class="check"><input type="checkbox" id="remember">Keep recent prompts in this browser</label>
+    <p>Up to 40 recent prompts include revisions, feedback and file references. Saved prompts stay until you remove them.</p>
+    <button class="link" id="clear">Clear history</button>
+  </div>
+  <p id="desktop-note" hidden></p>
+  <div class="actions">
+    <a class="link" id="release-notes" target="_blank" rel="noopener noreferrer"></a>
+    <button class="primary" id="settings-ok">Done</button>
+  </div>
+</template>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="head"><h2 id="dialog-title"></h2><button class="icon" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
   <div id="dialog-body"></div>
@@ -211,6 +253,7 @@
 <script src="icons.js"></script>
 <script src="comparison.js"></script>
 <script src="profiles.js"></script>
+<script src="api.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

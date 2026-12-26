@@ -110,7 +110,7 @@ const Profiles=(()=>{
     el('save').querySelector('span').textContent=saved?'Update & use':'Save & use';
     el('message').textContent=changed && (form.files.length||form.notes)?
       'Switching projects clears the previous attachments and task constraints. Your idea stays.':
-      'Profiles stay in this browser. Only the applied details go to Codex when you generate. Keep secrets out.';
+      'Profiles stay in this browser. Codex and API mode send the applied details when you generate. Keep secrets out.';
   }
   function confirmRemove(value){
     el('warning').hidden=!value;

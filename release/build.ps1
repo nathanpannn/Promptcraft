@@ -51,7 +51,7 @@ try {
     Copy-Item -LiteralPath 'Start Promptcraft.cmd' -Destination $app.FullName
     $guide = (Get-Content -LiteralPath 'release\START HERE.txt' -Raw -Encoding utf8).Replace('{version}',$Version)
     [IO.File]::WriteAllText((Join-Path $app.FullName 'START HERE.txt'),$guide)
-    foreach ($file in @('app.js','brief.js','comparison.js','dawn.png','evidence.js','folder-profile.js','folder.js',
+    foreach ($file in @('api.js','app.js','brief.js','comparison.js','dawn.png','evidence.js','folder-profile.js','folder.js',
         'icons.js','index.html','Inter-LICENSE.txt','inter.woff2','mark.svg','planner.js','profiles.js','style.css','techniques.js')) {
         Copy-Item -LiteralPath (Join-Path 'public' $file) -Destination $public.FullName
     }

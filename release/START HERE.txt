@@ -19,12 +19,17 @@ opening Promptcraft.exe to bypass the check and use the bundled version.
 Settings shows the running version. No GitHub account is needed.
 
 This unsigned Windows build includes Node.js. You do not need to install it.
-To enable AI generation, install the Codex CLI and sign in on your computer.
-Codex generation uses your own account. The local generator works offline.
+For AI generation, sign in to the Codex CLI or select Settings > API.
+Enter a trusted provider's base URL, choose Responses API or Chat Completions,
+enter a model ID and paste your API key. Click Done. Check the host and model
+before generating. The key clears when you reload or close the window.
+The local generator works offline.
 To use only the browser version, open public/index.html.
 
-Folder analysis happens in your browser. Codex receives your idea, applied
-profile, constraints and text attachments only when you generate with Codex.
+Folder analysis happens in your browser. Online generation sends your idea,
+applied profile, constraints and text attachments to Codex or the selected
+API provider. Refinements include the selected prompt and your feedback.
+API charges may apply.
 Check the profile for sensitive names and clear unwanted history in Settings.
 
 If a window does not appear, open http://127.0.0.1:47321 while the app runs.

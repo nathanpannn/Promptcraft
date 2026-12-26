@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const { readFile, mkdtemp, unlink, rmdir } = fs.promises;
 const { spawn, execFileSync } = require('node:child_process');
 const planner = require('./public/planner.js');
+const PromptAPI = require('./public/api.js');
 const Brief = require('./public/brief.js');
 const version='1.1.0';
 
@@ -20,7 +21,7 @@ const host = '127.0.0.1';
 const port = Number(process.env.PROMPTCRAFT_PORT || 47321);
 const baseURL = 'http://' + host + ':' + port;
 const assets = new Map([
-  ...['profiles.js','brief.js','techniques.js','evidence.js','folder.js','folder-profile.js'].map(file=>['/'+file,[file,'text/javascript']]),
+  ...['api.js','profiles.js','brief.js','techniques.js','evidence.js','folder.js','folder-profile.js'].map(file=>['/'+file,[file,'text/javascript']]),
   ['/', ['index.html','text/html; charset=utf-8']],
   ...Object.entries({'index.html':'text/html; charset=utf-8','app.js':'text/javascript','planner.js':'text/javascript','icons.js':'text/javascript','comparison.js':'text/javascript',
     'style.css':'text/css','mark.svg':'image/svg+xml','dawn.png':'image/png','inter.woff2':'font/woff2',
@@ -156,10 +157,11 @@ function createServer({cli=findCLI(),run=generate,idleMs=0}={}) {
       server.close();
       return send(200,{released:true});
     }
-    if(req.method!=='POST' || req.url!=='/api/generate') return send(404,{error:'Page not found.'});
+    const viaAPI=req.url==='/api/provider';
+    if(req.method!=='POST' || (!viaAPI && req.url!=='/api/generate')) return send(404,{error:'Page not found.'});
     if(req.headers.origin!==origin || req.headers['content-type']!=='application/json') return send(403,{error:'Open Promptcraft from the local launcher.'});
-    if(!cli) return send(503,{error:'Codex is unavailable. Sign in to the CLI and restart Promptcraft.'});
-    let input;
+    if(!viaAPI && !cli) return send(503,{error:'Codex is unavailable. Sign in to the CLI and restart Promptcraft.'});
+    let input,connection;
     try {
       const chunks=[];
       let size=0;
@@ -168,8 +170,15 @@ function createServer({cli=findCLI(),run=generate,idleMs=0}={}) {
         if(size>660000) return send(413,{error:'Request too large.'});
         chunks.push(chunk);
       }
-      input=parseInput(JSON.parse(Buffer.concat(chunks).toString()));
-    } catch {}
+      const body=JSON.parse(Buffer.concat(chunks).toString());
+      if(viaAPI){
+        const key=/^Bearer (\S+)$/.exec(req.headers.authorization || '')?.[1];
+        connection=PromptAPI.configure(body?.settings,key);
+        input=parseInput(body.input);
+      } else input=parseInput(body);
+    } catch(error) {
+      if(error instanceof PromptAPI.ApiError)return send(400,{error:error.message});
+    }
     if(!input) return send(400,{error:'Check your idea and attachments.'});
     if(active) return send(429,{error:'Another prompt is in progress. Please try again shortly.'});
     active=true;
@@ -178,10 +187,12 @@ function createServer({cli=findCLI(),run=generate,idleMs=0}={}) {
     res.once('close',()=>controller.abort());
     const timer=setTimeout(()=>controller.abort(),150000);
     try {
-      const result=await run(cli,input,controller.signal);
+      const result=viaAPI?await PromptAPI.generate(connection,planner.instructionParts(input),controller.signal):
+        await run(cli,input,controller.signal);
       send(200,{result});
     } catch(err) {
-      const message=controller.signal.aborted?'Codex timed out. Try a shorter idea or less context.':
+      const message=controller.signal.aborted?(viaAPI?'API request':'Codex')+' timed out. Try a shorter idea or less context.':
+        viaAPI?(err instanceof PromptAPI.ApiError?err.message:'The API could not finish. Check your settings.'):
         err.code?'Unable to read the result from Codex. Please retry.':err.message;
       send(502,{error:message});
     } finally {clearTimeout(timer); active=false}
