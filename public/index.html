@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Promptcraft · Codex prompt builder</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="nav wrap">
+    <a class="brand" href="#builder" aria-label="Promptcraft builder"><img src="mark.svg" alt="" width="36" height="36">Promptcraft</a>
+    <nav aria-label="Workspace">
+      <a href="#builder" data-tab="builder" aria-current="page"><i data-icon="panels"></i>Builder</a>
+      <a href="#saved" data-tab="saved"><i data-icon="bookmark"></i>Saved</a>
+      <a href="#history" data-tab="history"><i data-icon="history"></i>History</a>
+    </nav>
+    <div class="utilities">
+      <button class="new-prompt bordered" id="new"><i data-icon="plus"></i>New prompt</button>
+      <span class="separator"></span>
+      <button class="icon" id="help" aria-label="How it works" title="How it works"><i data-icon="help"></i></button>
+      <button class="icon" id="settings" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+    </div>
+  </div>
+</header>
+<div class="scenery"></div>
+<main class="wrap">
+  <div class="intro"><h1 id="title">Prompt builder</h1><p id="subtitle">Turn rough ideas into detailed, ready-to-use prompts for Codex.</p></div>
+  <div class="workspace" id="workspace">
+    <form id="composer" class="panel">
+      <div class="head">
+        <h2><span class="tile"><i data-icon="pen"></i></span>Your idea</h2>
+        <div class="popup-anchor">
+          <button type="button" class="link" id="examples" aria-expanded="false" aria-controls="examples-list"><i data-icon="bulb"></i>Examples<i data-icon="down"></i></button>
+          <div class="menu" id="examples-list" hidden></div>
+        </div>
+      </div>
+      <div class="idea-box">
+        <textarea id="idea" aria-label="Your idea" maxlength="5000" placeholder="What would you like Codex to build or change?" required></textarea>
+        <div id="files" hidden></div>
+        <div class="input-foot">
+          <input type="file" id="file" hidden multiple>
+          <button type="button" id="attach" title="Attach project notes, source files or a README"><i data-icon="clip"></i>Attach context</button>
+          <span id="count"></span>
+        </div>
+      </div>
+      <div id="profile-row">
+        <button type="button" id="profile" aria-haspopup="dialog" aria-controls="profile-dialog"><i data-icon="folder"></i><span id="profile-title">Project profile</span><span id="profile-label">Add details</span><i data-icon="right"></i></button>
+        <button type="button" id="profile-off" aria-label="Remove profile from this prompt" title="Remove project profile" hidden><i data-icon="close"></i></button>
+        <button type="button" id="scan-folder" aria-haspopup="dialog" aria-controls="profile-dialog" title="Select a project folder to scan locally"><i data-icon="scan"></i>Scan folder</button>
+      </div>
+      <div class="selectors">
+        <div class="field">
+          <label for="project">Project type</label>
+          <div class="select-box"><span id="type-icon"></span><select id="project"></select><i data-icon="down"></i></div>
+        </div>
+        <div class="field">
+          <label for="stack" id="stack-label">Tech stack</label>
+          <div class="select-box"><i data-icon="layers"></i><select id="stack"></select><i data-icon="down"></i></div>
+        </div>
+      </div>
+      <label class="field" id="custom-row" hidden>Custom technology<input id="custom" maxlength="120" placeholder="Engine, framework or language"></label>
+      <div role="status" id="signals" hidden></div>
+      <fieldset class="field">
+        <legend>Detail level</legend>
+        <div class="segments">
+          <label><input type="radio" name="detail" value="Concise"><span><i data-icon="low"></i>Concise</span></label>
+          <label><input type="radio" name="detail" value="Detailed" checked><span><i data-icon="medium"></i>Detailed</span></label>
+          <label><input type="radio" name="detail" value="In-depth"><span><i data-icon="high"></i>In-depth</span></label>
+        </div>
+      </fieldset>
+      <details id="options">
+        <summary><i data-icon="sliders"></i>Advanced options<span id="customized" hidden></span><i data-icon="down"></i></summary>
+        <div class="advanced">
+          <label class="field">What should the coding agent do?
+            <select id="mode"><option value="implement">Plan and implement</option><option value="plan">Plan only</option><option value="review">Review only</option></select>
+          </label>
+          <label class="field">Requirements and constraints<textarea id="notes" maxlength="3000" rows="3" placeholder="Keep 60 FPS on mid-range GPUs. Preserve the current art style."></textarea></label>
+          <label class="check"><input id="checks" type="checkbox" checked>Include acceptance checks</label>
+        </div>
+      </details>
+      <div class="action">
+        <button type="submit" class="primary generate" id="generate"><i data-icon="sparkles"></i><span>Generate prompt</span><kbd>Ctrl ↵</kbd></button>
+      </div>
+    </form>
+    <section class="panel" id="result" aria-label="Codex prompt">
+      <div class="head">
+        <h2><span class="tile"><i data-icon="terminal"></i></span>Codex prompt</h2>
+        <div class="tools">
+          <button id="save" class="icon" title="Save prompt" aria-label="Save prompt" aria-pressed="false"><i data-icon="bookmark"></i></button>
+          <button id="expand" class="icon" title="Expand prompt" aria-label="Expand prompt"><i data-icon="expand"></i></button>
+          <span class="separator"></span>
+          <button id="copy" class="secondary"><i data-icon="copy"></i><span>Copy prompt</span></button>
+        </div>
+      </div>
+      <div id="alert" role="status" hidden></div>
+      <div id="stale" role="status" hidden></div>
+      <div id="versions" hidden>
+        <select id="version" aria-label="Displayed version"></select>
+        <button id="compare" aria-pressed="false"><i data-icon="panels"></i>Compare</button>
+        <button id="original"><i data-icon="history"></i>Original</button>
+      </div>
+      <div id="comparison" hidden>
+        <label for="against">Compare with</label><select id="against"></select>
+        <span id="changes"></span>
+      </div>
+      <article id="output" tabindex="0" aria-label="Prompt text"></article>
+      <textarea id="editor" aria-label="Edit prompt in Markdown" spellcheck="false" maxlength="40000" hidden></textarea>
+      <form id="refinement" hidden>
+        <div class="refine-heading"><label for="feedback" id="feedback-label">What should change?</label>
+          <button class="icon" type="button" id="dismiss" aria-label="Close refinement"><i data-icon="close"></i></button></div>
+        <textarea id="feedback" maxlength="2000" required rows="2" placeholder="Keep the sky realistic, but make it run smoothly on a mid-range laptop."></textarea>
+        <div class="refine-actions"><span id="feedback-note"></span><button id="revise" type="submit" class="primary"><i data-icon="sparkles"></i>Refine prompt</button></div>
+      </form>
+      <div class="foot" id="foot">
+        <div class="meta"><i data-icon="file"></i><span id="words"></span><span class="dot"></span><span id="source"></span></div>
+        <button id="refine"><i data-icon="sparkles"></i>Refine</button>
+        <button id="edit"><i data-icon="edit"></i>Edit</button>
+        <button id="download" title="Download Markdown" aria-label="Download Markdown"><i data-icon="download"></i><span>Download</span></button>
+      </div>
+      <div class="foot" id="editing" hidden>
+        <span>Markdown</span><button id="discard">Cancel</button><button class="secondary" id="apply"><i data-icon="check"></i>Apply edits</button>
+      </div>
+    </section>
+  </div>
+  <section class="panel" id="collection" hidden>
+    <div class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search prompts" placeholder="Search prompts…"><span id="total"></span></div>
+    <div id="entries"></div>
+  </section>
+  <footer>
+    <button id="provider"><span></span><span id="connection">Local generator</span><i data-icon="down"></i></button>
+    <span><i data-icon="lock"></i>History stays in this browser</span>
+  </footer>
+</main>
+<dialog id="profile-dialog" aria-labelledby="profile-heading">
+  <div class="head"><h2 id="profile-heading"><span class="tile"><i data-icon="folder"></i></span>Project profile</h2>
+    <button class="link" type="button" id="profile-import"><i data-icon="terminal"></i>Import from Codex</button>
+    <button type="button" class="icon" id="profile-close" aria-label="Close project profile"><i data-icon="close"></i></button></div>
+  <div id="profile-transfer" hidden>
+    <strong>1. Ask your project’s Codex session</strong>
+    <p>Copy this request into the chat that has your project open. It asks for a read-only summary of the relevant files, technologies and constraints.</p>
+    <button type="button" class="secondary" id="profile-copy"><i data-icon="copy"></i><span>Copy request</span></button>
+    <textarea id="profile-request" aria-label="Project summary request" readonly hidden rows="6"></textarea>
+    <label for="profile-json">2. Paste the JSON reply</label>
+    <textarea rows="6" maxlength="16000" id="profile-json" spellcheck="false" placeholder="Paste the project summary here"></textarea>
+    <p id="profile-error" role="status">Review the details before applying them. This step stays in your browser.</p>
+    <div><button type="button" id="profile-back" class="bordered">Back</button>
+    <button type="button" id="profile-review" class="primary">Review details</button></div>
+  </div>
+  <section id="scan-panel" aria-label="Local folder analysis">
+    <div class="scan-top">
+      <div class="scan-copy"><strong id="scan-title">Build a profile from your files</strong>
+        <p id="scan-status" role="status">Scans locally. Review the details before saving.</p></div>
+      <button type="button" id="scan-pick" class="secondary"><i data-icon="folder"></i>Select folder</button>
+      <button type="button" id="scan-cancel" class="bordered" hidden>Cancel</button>
+    </div>
+    <input id="scan-input" type="file" webkitdirectory multiple hidden aria-label="Project folder">
+    <progress id="scan-progress" aria-label="Folder scan progress" hidden></progress>
+    <p id="scan-warning" role="status" hidden></p>
+    <div class="scan-tools">
+      <button type="button" class="link" id="scan-alternate" hidden>Use browser folder input</button>
+      <button type="button" class="link" id="scan-rescan" hidden>Rescan</button>
+      <button type="button" class="link" id="scan-undo" hidden>Undo scan</button>
+      <button type="button" class="link" id="scan-separate" hidden>Save as a separate project</button>
+    </div>
+    <details id="scan-details" hidden>
+      <summary><span id="scan-count"></span><i data-icon="down"></i></summary>
+      <p id="scan-coverage"></p><ul id="scan-sources"></ul>
+    </details>
+  </section>
+  <form id="profile-form">
+    <div class="profile-grid">
+      <label class="field">Saved profiles<select id="profile-select"></select></label>
+      <label class="field">Project name<input id="profile-name" placeholder="Name this project" autocomplete="off"></label>
+      <label class="field">Project type<select id="profile-project"></select></label>
+      <label class="field">Technology<select id="profile-stack"></select></label>
+      <label class="field wide" id="profile-custom-row" hidden>Custom technology<input id="profile-custom" maxlength="120" placeholder="Framework or engine and version"></label>
+      <aside class="wide" id="hint"><i data-icon="bulb"></i><span id="hint-text"></span><button id="hide-hint" type="button" aria-label="Dismiss suggestions"><i data-icon="close"></i></button></aside>
+      <label class="field wide">Current setup and behavior<textarea rows="2" id="profile-current"></textarea></label>
+      <label class="field wide">Key files, scenes or components<textarea rows="2" id="profile-scope"></textarea></label>
+      <label class="field">Target platform or audience<textarea rows="2" id="profile-target"></textarea></label>
+      <label class="field">Success criteria<textarea rows="2" id="profile-success"></textarea></label>
+      <label class="field wide">Constraints and things to preserve<textarea rows="2" id="profile-limits"></textarea></label>
+      <label class="field wide">How to verify<textarea rows="2" id="profile-verify"></textarea></label>
+    </div>
+    <p id="profile-message" role="status"></p>
+    <div id="profile-actions">
+      <button id="profile-delete" aria-label="Delete profile" title="Delete profile" class="icon" type="button" hidden><i data-icon="trash"></i></button>
+      <button id="profile-use" type="button" class="bordered">Use without saving</button>
+      <button id="profile-save" type="submit" class="primary"><i data-icon="check"></i><span>Save &amp; use</span></button>
+    </div>
+    <div id="profile-warning" hidden>
+      <p>Delete this saved profile? Past prompts will keep their original details.</p>
+      <button type="button" id="profile-abort">Cancel</button><button type="button" id="profile-confirm" class="primary danger">Delete</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="head"><h2 id="dialog-title"></h2><button class="icon" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <div id="dialog-body"></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script src="brief.js"></script>
+<script src="evidence.js"></script>
+<script src="folder-profile.js"></script>
+<script src="folder.js"></script>
+<script src="techniques.js"></script>
+<script src="planner.js"></script>
+<script src="icons.js"></script>
+<script src="comparison.js"></script>
+<script src="profiles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+.work/
+dist/
+node_modules/
+runtime/
+*.exe
+*.pdb
+*.zip
+*.log
+.env*
+*.pem
+*.key
+.DS_Store
+Thumbs.db

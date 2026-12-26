@@ -1,0 +1,10 @@
+# Dawn
+
+[public/dawn.png](public/dawn.png) was generated with the built-in imagegen tool. The backdrop is decorative and is never sent with prompt requests.
+
+## Generation prompt
+
+Use case: stylized-concept.
+Asset type: original atmospheric panoramic background painting, full bleed for a slender banner. Generate a very wide landscape image 3:1. Absolutely no lettering, no UI, no graphical overlay.
+A tranquil dreamy alpine mountain range above the clouds at lavender dawn, with a small radiant pale cream sun rising in a valley at 76 percent across the picture, a warm soft peach apricot halo. Vast airy sky. Distant misty overlapping layers of muted lavender foothills against sharply faceted luminous periwinkle mountain ridges rising especially on the RIGHT, with a few pale peach-lit snow facets. On the far right edge a nearer indigo pine dotted hillside with delicate fir trees. Pale pink ribbon wisps of clouds, a couple of tiny little birds soaring in the distance near the sun. Evocative of a beautiful indie exploration game, a masterful stylized digital matte painting, clean deliberate angular brush shapes and painterly organic details, subtle luminous atmospheric gradient. Purple lilac and blue-violet, luminous almost white lavender sky on the left, soft peach light on the right. Optimistic, softly lit, a sense of discovery, sophisticated, serene.
+Composition is critical: the finished design will display a long narrow horizontal crop of the middle third of this image. Keep all interesting elements including the peaks and the sun in the middle horizontal third, from 35 to 63 percent of image height. Sun at x=76%, y=49%. Tallest peak at x=90%, y=35%. A second group of pale mountains at x=60%, y=48%. The leftmost 45 percent of the canvas must be almost blank near-white lavender atmospheric negative space, just faint suggestions of misty pale lilac foothills near the bottom left. Soft atmospheric light and mist along bottom. Very wide distant vista. No text, no logos, no man-made objects, no characters, no planes, no framing or borders.

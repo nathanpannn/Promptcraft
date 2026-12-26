@@ -1,0 +1,105 @@
+# Promptcraft
+
+Turn a short idea into a detailed prompt for the Codex session working on your project. Scan a folder to find the relevant files and technologies, refine the plan and compare versions before handing it off.
+
+**[Download for Windows x64](https://github.com/nathanpannn/Promptcraft/releases/download/v1.0.0/Promptcraft-v1.0.0-Windows-x64.zip)** · **[Try it in your browser](https://nathanpannn.github.io/Promptcraft/)** · **[Download offline HTML](https://github.com/nathanpannn/Promptcraft/releases/latest/download/Promptcraft.html)** · [Release notes](https://github.com/nathanpannn/Promptcraft/releases/latest)
+
+![Promptcraft turning a request for better sky, reflections and shadows into an implementation plan](Preview.png)
+
+## Open the app
+
+**Windows** — Extract the entire release ZIP and double-click **Promptcraft.exe**. This unsigned build includes Node.js. Keep the launcher, `server.cjs`, `runtime` and `public` together. The launcher opens a local app window in Microsoft Edge or your default browser. Sign in to the Codex CLI on your computer for AI generation. The local server stops after ten minutes without a connected window.
+
+**Browser** — Use the [web app](https://nathanpannn.github.io/Promptcraft/) or save and open **Promptcraft.html**. Both include folder scanning, reusable profiles, the local generator and revision history. They work without a Codex account. For private projects, use the downloaded version or local server. Browser storage is shared with other pages on the same origin. Each edition can have a separate history.
+
+**From source** — With Node.js 20 or newer installed, run `node server.cjs` or double-click **Start Promptcraft.cmd**. Open [Promptcraft](http://127.0.0.1:47321) and keep the console open while you use it. The app has no runtime npm dependencies. For offline use, open [public/index.html](public/index.html) directly.
+
+## Create a prompt
+
+1. Click **New prompt** to start with a blank form, or adapt one of the examples.
+2. Describe the change. Choose **Scan folder** for an automatic project profile, or enter your own details under **Project profile**. You can also work without a profile.
+3. Use **Attach context** to provide a README, manifest or source file. The app accepts up to five UTF-8 text files totaling 48,000 characters. Leave out credentials and private material.
+4. Choose **In-depth** for a detailed plan. In **Advanced options**, add constraints such as supported hardware, performance targets or files to leave alone. Choose whether the receiving agent should implement the work, plan only or review only.
+5. Click **Generate prompt** or press **Ctrl + Enter**. Scroll through the result, edit the Markdown, then use **Copy prompt** and paste into the Codex session that has your project open. You can also download a Markdown file or bookmark the result.
+
+For example, add this context to the graphics idea to narrow the plan.
+
+> My scene uses Three.js and runs in a browser on integrated graphics. Make the lake reflect the sky at sunset. Keep frame time below 16.7 ms at 1080p on the target laptop. Keep the camera controls and collision meshes unchanged.
+
+## Build a profile from a folder
+
+1. Click **Scan folder** beside **Project profile**, then choose the project root. You can also use **Select folder** inside the editor. Edge and Chrome can give Promptcraft read-only access. The fallback folder input may use the word “Upload” in a browser dialog. Promptcraft reads those files on your device.
+2. Review the completed draft. Expand **Scan details** to see supporting paths, exclusions and coverage. Type an idea before scanning to prioritize related components. For example, “improve the sky and reflections” gives sky, water and reflection files priority in the profile.
+3. Edit any field, then select **Save & use** for future prompts or **Use without saving** for the current draft. Promptcraft keeps your idea and clears previous task notes and attachments when you apply a scan. Add any task-specific context afterward.
+
+**Cancel** stops an active scan. **Undo scan** restores the preceding draft. **Rescan** reads the same directory again while the editor has a browser directory handle. It updates detected fields and retains changes you made to that scan. After closing the editor, or with the fallback input, select the folder again to create a fresh draft. A matching name offers **Update & use** or **Save as a separate project**. Review manual edits before updating a saved profile.
+
+The scanner uses filenames, declarations, known source patterns and tightly limited documentation matches. It recognizes common game engines, web frameworks, services, build settings, languages, relative imports, scenes, routing, checks and explicit targets. It can miss custom arrangements or infer the wrong primary technology in a mixed repository. Verify the main project type and any commands. A blank field means the scanner found no supported evidence. It does not run the code or test suite.
+
+Analysis stays in the browser. Only reviewed profile fields, including selected relative paths, reach Codex when you generate in Codex mode. Raw scanned files, absolute paths, scan reports and folder handles are excluded. Explicit **Attach context** uploads are separate. Sensitive filenames, hidden directories, dependencies, build output and caches are filtered. Media and binary game resources are counted by filename only. These filters cannot identify every sensitive name. Review the draft before using it.
+
+Each scan considers up to 24,000 entries, 18 nested folders and 160 text samples. Six reads can run together. The first 48,000 bytes of each manifest, configuration, documentation or HTML file and 12,288 bytes of other source files are eligible, with a 3 MiB total cap. A folder input may enumerate the whole selection before Promptcraft receives it. If a scan is incomplete, select a smaller project folder.
+
+## Tailor a prompt to a project
+
+Open **Examples** and choose **Browser lake · Three.js**, then **Desktop lake · Godot**. Both use the same request and distinct example profiles. Previews run locally. Click **Generate prompt** for a new result with your selected generator.
+
+For your own work, start with **New prompt**. Enter a short request, then open **Project profile**. Add the project name, type, technology, current behavior, files, target platform, constraints and verification steps. The fields are optional. Saving requires a name.
+
+**Import from Codex** is an optional alternative for a project already open in a separate Codex session. Click **Copy request**, paste it into that session and bring its JSON reply back here. The request includes your current idea and asks the session to inspect relevant code without editing. Use **Review details** to check the fields before applying them. Folder scanning requires no copying or pasting.
+
+**Save & use** stores a profile in this browser and restores it with new prompts and on reload. Choose **New profile** in the selector to create a separate project. You can also use unsaved details for one draft. The × beside a profile removes it from the builder. Changing projects clears draft attachments and per-task constraints. You can delete a saved profile in the editor. Existing prompt history retains its own copy of the project details, so remove those entries separately if needed.
+
+**Concise** prioritizes the starting point and essential checks. **Detailed** adds implementation choices, integration and edge cases. **In-depth** expands on tradeoffs, failure modes, performance and rollback. Current requirements take precedence over profile defaults in Codex mode. Keep profiles up to date, particularly when using offline templates.
+
+## Refine a prompt
+
+Click **Refine** below the result and describe just the change you want. For example, try “Keep the sky realistic at sunset and make reflections work when an object leaves the screen.” Press **Ctrl + Enter** or click **Refine prompt**. Codex gets the selected prompt, your feedback, the original idea and settings, and matching attached context. It does not receive the rest of the revision history. Local mode appends requirements and relevant suggestions to the existing draft. It cannot rewrite the whole document like Codex can.
+
+Use the version selector to revisit any draft. **Compare** shows removed and added lines. For a large rewrite, the comparison may show the entire changed passage together. **Copy prompt** and **Download** always use the selected version’s clean Markdown. **Original** restores the first draft without deleting newer ones. Both manual edits and refinements create a new version. Refine any earlier version to try another direction.
+
+Changing the idea, settings or files brings up a warning. Use **Generate prompt** to start from the changed form. **Refine** continues from the selected version and its original inputs. To reuse a file from history, reattach the same file with the same content. Unverified or missing files are omitted. If the prompt predates file verification, use **Generate prompt** to include reattached files.
+
+If you cancel or a request fails, the last good version remains available and the feedback stays in the open window. Download important versions before deleting an entry or clearing browser storage. Deleting a saved prompt removes all its revisions.
+
+## Worked examples
+
+- [Folder scan plan](examples/folder-plan.md) guided local folder analysis. See the [example scanned profile](examples/folder-profile.png).
+
+- [Second improvement plan](examples/tailoring-plan.md) guided project profiles and the depth controls.
+- [Side-by-side comparison](examples/comparison.md) shows the [Three.js](examples/reed-lake.md) and [Godot](examples/frozen-fjord.md) live prompts.
+
+- [Promptcraft’s improvement plan](examples/improve-promptcraft.md) guided the addition of revisions and comparisons.
+- [Original graphics prompt](examples/graphics.md) uses Three.js, integrated graphics and a 60 FPS target at 1080p as example constraints.
+- [Revised graphics prompt](examples/graphics-refined.md) adds sunset lighting and reflections for off-screen objects while retaining the constraints.
+
+## How generation works
+
+**Codex** uses the signed-in Codex CLI when available. Generating a prompt sends the idea, settings, applied profile and attached text through that account, using its allowance. The CLI runs in a temporary directory in read-only, ephemeral mode with shell tools, plugins, apps, web search and subagents disabled. Folder scanning runs separately in the browser. The receiving agent only sees the prompt you give it.
+
+**Local generator** uses rules, topic-specific suggestions and templates. It can infer a stack from names and text, but does not interpret arbitrary code. Use Settings to switch modes. An unsuccessful Codex request offers an explicit local retry.
+
+In Codex mode, the active profile and any attached text go to Codex when you generate. Refine uses the displayed prompt’s original profile. Local mode inspects supported manifests for known dependencies, version constraints, renderer settings and validation script names. It never runs scripts. The declared version may differ from the installed version. Use the stack selector to override automatic detection.
+
+The server listens only on 127.0.0.1. History and bookmarks use browser storage. The app keeps up to 40 unsaved history items, plus bookmarks. Attached files are omitted from storage. The idea, constraints, prompts, revisions and feedback can contain project details. The app stores file names and content fingerprints to verify reattachments. Turn off history or clear unsaved items in Settings.
+
+If the launcher cannot find Codex, sign in to the CLI and reopen the app. You can set the environment variable `PROMPTCRAFT_CODEX` to the full path of the Codex executable. Use `PROMPTCRAFT_PORT` for an alternate port if the default is occupied.
+
+## Development
+
+- Run `node release/browser.cjs` to regenerate the single-file Pages build at `docs/index.html` and the identical offline download at `dist/Promptcraft.html`. GitHub Pages serves the `/docs` folder on `main`.
+- Run `.\release\build.ps1` in PowerShell on Windows x64 to build the portable ZIP, browser file and checksums in `dist`. The script uses the .NET Framework C# compiler, checks the pinned Node.js executable and license, and runs the launcher startup check. It downloads the official runtime or notices if necessary.
+- Run `node tests/release.cjs` with Playwright and Chrome after building to test the standalone file and a locally served copy of the Pages site.
+
+- Run `node --test tests/*.test.cjs` for the offline planner, comparison and local service tests.
+- Run `node tests/revisions.cjs` with Playwright and Chrome for offline and controlled revision tests.
+- Run `node tests/profiles.cjs` with Playwright and Chrome for project management, import, privacy, storage failures and revision isolation.
+- Run `node tests/folders.cjs` with Playwright and Chrome for the folder input, browser directory handles, cancellation, rescan, local file mode, isolated Codex requests and a local scan of Promptcraft itself.
+- Run `node tests/live.cjs --folders` to generate and refine the folder improvement plan with your Codex allowance. It sends a feature request and the generated draft and replaces the associated example Markdown files. It does not send a folder.
+- Run `node tests/live.cjs --tailor` for a fresh two-step improvement plan or `node tests/live.cjs --projects` for the two example game prompts. Both commands use the signed-in Codex allowance, send only example text and replace their associated files in examples.
+- The optional commands `node tests/live.cjs --improve` and `node tests/live.cjs --graphics` use your signed-in Codex allowance and replace the corresponding sample Markdown files. They send test ideas, settings and the generated graphics draft for refinement. No source files are attached.
+- Run `node tests/browser.cjs` with Playwright and Chrome available for an end-to-end browser test. It uses a simulated child process for the Codex response, including cancellation and error paths.
+- Run `node server.cjs --check` or `Promptcraft.exe --check` to check startup without opening a window.
+- Rebuild the Windows launcher from this folder with the .NET Framework C# compiler using `csc /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico /out:Promptcraft.exe Launcher.cs`. The icon is included. To regenerate it from the vector mark, run `node make-icon.cjs` with Sharp available.
+
+The [landscape](public/dawn.png) uses the built-in imagegen tool. See [ARTWORK.md](ARTWORK.md) for the generation prompt. Inter is bundled under its [SIL Open Font License](public/Inter-LICENSE.txt).
