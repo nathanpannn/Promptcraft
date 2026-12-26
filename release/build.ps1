@@ -1,7 +1,7 @@
 # Run in PowerShell on 64-bit Windows. No sign-in or publishing is performed.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = 'v1.0.0'
+$version = 'v1.1.0'
 $nodeVersion = 'v26.13.1'
 $binaryHash = 'F5109DC868EC38703AD8F305E0ACEECE717CB60D4889873F434017AF4E96CCCB'
 $licenseHash = '8E603AA87C70D36E497004F0DEC63111511CB61B7D65ACE12E10EA791599286C'
@@ -31,8 +31,12 @@ try {
     if ($LASTEXITCODE) {throw 'Browser build failed'}
     $launcher = Join-Path $app.FullName 'Promptcraft.exe'
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico "/out:$launcher" Launcher.cs
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico "/out:$launcher" /reference:System.Security.dll,System.IO.Compression.dll,System.Web.Extensions.dll Launcher.cs Updates.cs UpdateWindow.cs
     if ($LASTEXITCODE) {throw 'Launcher build failed'}
+    $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($launcher).Version.ToString(3)
+    if ("v$assemblyVersion" -ne $version -or !(Select-String -LiteralPath 'server.cjs' -SimpleMatch "const version='$assemblyVersion';")) {
+        throw 'Launcher, server and release versions disagree'
+    }
     foreach ($file in @('Start Promptcraft.cmd','server.cjs','release\START HERE.txt')) {
         Copy-Item -LiteralPath $file -Destination $app.FullName
     }

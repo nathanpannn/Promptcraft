@@ -7,13 +7,17 @@ using System.Reflection;
 [assembly: AssemblyTitle("Promptcraft")]
 [assembly: AssemblyDescription("Local Codex prompt builder")]
 [assembly: AssemblyProduct("Promptcraft")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 internal static class Launcher {
     [STAThread]
     public static int Main(string[] args) {
         bool check = args.Length == 1 && args[0] == "--check";
         try {
+            if (args.Length == 0) {
+                Application.EnableVisualStyles();
+                if (Updates.OnLaunch()) return 0;
+            }
             string root = AppDomain.CurrentDomain.BaseDirectory;
             if (!File.Exists(Path.Combine(root, "server.cjs")) || !Directory.Exists(Path.Combine(root, "public")))
                 throw new FileNotFoundException("Keep Promptcraft.exe together with server.cjs and the public folder.");

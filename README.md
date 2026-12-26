@@ -2,7 +2,7 @@
 
 Turn a short idea into a detailed prompt for the Codex session working on your project. Scan a folder to find the relevant files and technologies, refine the plan and compare versions before handing it off.
 
-**[Download for Windows x64](https://github.com/nathanpannn/Promptcraft/releases/download/v1.0.0/Promptcraft-v1.0.0-Windows-x64.zip)** · **[Try it in your browser](https://nathanpannn.github.io/Promptcraft/)** · **[Download offline HTML](https://github.com/nathanpannn/Promptcraft/releases/latest/download/Promptcraft.html)** · [Release notes](https://github.com/nathanpannn/Promptcraft/releases/latest)
+**[Download for Windows x64](https://github.com/nathanpannn/Promptcraft/releases/download/v1.1.0/Promptcraft-v1.1.0-Windows-x64.zip)** · **[Try it in your browser](https://nathanpannn.github.io/Promptcraft/)** · **[Download offline HTML](https://github.com/nathanpannn/Promptcraft/releases/latest/download/Promptcraft.html)** · [Release notes](https://github.com/nathanpannn/Promptcraft/releases/latest)
 
 ![Promptcraft turning a request for better sky, reflections and shadows into an implementation plan](Preview.png)
 
@@ -13,6 +13,18 @@ Turn a short idea into a detailed prompt for the Codex session working on your p
 **Browser** — Use the [web app](https://nathanpannn.github.io/Promptcraft/) or save and open **Promptcraft.html**. Both include folder scanning, reusable profiles, the local generator and revision history. They work without a Codex account. For private projects, use the downloaded version or local server. Browser storage is shared with other pages on the same origin. Each edition can have a separate history.
 
 **From source** — With Node.js 20 or newer installed, run `node server.cjs` or double-click **Start Promptcraft.cmd**. Open [Promptcraft](http://127.0.0.1:47321) and keep the console open while you use it. The app has no runtime npm dependencies. For offline use, open [public/index.html](public/index.html) directly.
+
+## Windows updates
+
+**Coming from v1.0.0?** Download the v1.1.0 Windows ZIP once and extract it to a new folder. Close the old windows and allow the previous local server up to ten minutes to stop. Open the new **Promptcraft.exe** and keep using that file or its shortcut. The desktop window title and Settings show the running version.
+
+The launcher checks this repository’s latest stable release at startup. When a newer Windows package is available, installation starts after five seconds. Choose **Update and open** to start right away or **Use current version** to skip. You can also cancel during the download. A slow or unavailable GitHub connection leaves the current app usable. No GitHub login is required.
+
+The launcher verifies the expected GitHub repository, release and publisher, the ZIP size and SHA-256 digest, and the product version inside the ZIP. It tests startup before switching. The Windows package is unsigned and relies on the integrity of the GitHub release account. Only the public release lookup and package download go to GitHub. Project files, prompts and Codex credentials are excluded.
+
+Verified versions are kept in `%LOCALAPPDATA%\Promptcraft\Updates`, separate from browser history and profiles. The launcher checks the installed files using a Windows-protected record. It keeps the two most recent verified copies and falls back to the original download if needed. Keep using the same browser profile and port to retain your work.
+
+Hold **Shift** while starting the original launcher to bypass updates. If another version is running, close its windows and allow the local server to stop first. Running as administrator also bypasses updates. To reset only the update cache, close Promptcraft and rename the **Updates** folder. Direct Node.js launches skip the updater. The web app updates when you reload it, and the standalone HTML download stays offline.
 
 ## Create a prompt
 
@@ -100,6 +112,8 @@ If the launcher cannot find Codex, sign in to the CLI and reopen the app. You ca
 - The optional commands `node tests/live.cjs --improve` and `node tests/live.cjs --graphics` use your signed-in Codex allowance and replace the corresponding sample Markdown files. They send test ideas, settings and the generated graphics draft for refinement. No source files are attached.
 - Run `node tests/browser.cjs` with Playwright and Chrome available for an end-to-end browser test. It uses a simulated child process for the Codex response, including cancellation and error paths.
 - Run `node server.cjs --check` or `Promptcraft.exe --check` to check startup without opening a window.
-- Rebuild the Windows launcher from this folder with the .NET Framework C# compiler using `csc /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico /out:Promptcraft.exe Launcher.cs`. The icon is included. To regenerate it from the vector mark, run `node make-icon.cjs` with Sharp available.
+- Run `.\tests\updates.ps1` after building the Windows ZIP to test metadata filtering, download verification, version checks, startup failures, offline reuse and changed files. Add `-Live` to test the current public GitHub package in an isolated folder.
+- Rebuild the Windows launcher using `csc /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico /out:Promptcraft.exe /reference:System.Security.dll,System.IO.Compression.dll,System.Web.Extensions.dll Launcher.cs Updates.cs UpdateWindow.cs`. The icon is included. To regenerate it from the vector mark, run `node make-icon.cjs` with Sharp available.
+- To ship a desktop update, change the three-part version in `server.cjs`, `Launcher.cs`, `release/build.ps1` and the user documentation together. Build, test and publish a stable release tagged `vX.Y.Z` with the matching `Promptcraft-vX.Y.Z-Windows-x64.zip` asset. The updater accepts releases and uploads from the repository owner or GitHub Actions.
 
 The [landscape](public/dawn.png) uses the built-in imagegen tool. See [ARTWORK.md](ARTWORK.md) for the generation prompt. Inter is bundled under its [SIL Open Font License](public/Inter-LICENSE.txt).

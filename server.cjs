@@ -6,6 +6,15 @@ const { readFile, mkdtemp, unlink, rmdir } = fs.promises;
 const { spawn, execFileSync } = require('node:child_process');
 const planner = require('./public/planner.js');
 const Brief = require('./public/brief.js');
+const version='1.1.0';
+
+function isNewer(candidate,installed=version) {
+  const valid=v=>typeof v==='string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v);
+  if(!valid(candidate)||!valid(installed)) return false;
+  const a=candidate.split('.').map(Number), b=installed.split('.').map(Number);
+  for(let i=0;i<3;i++) if(a[i]!==b[i])return a[i]>b[i];
+  return false;
+}
 
 const host = '127.0.0.1';
 const port = Number(process.env.PROMPTCRAFT_PORT || 47321);
@@ -109,7 +118,7 @@ function createServer({cli=findCLI(),run=generate,idleMs=0}={}) {
   let active=false;
   let idle;
   function keepAlive() {
-    if(!idleMs) return;
+    if(!idleMs || !server.listening) return;
     clearTimeout(idle);
     idle=setTimeout(()=>active ? keepAlive() : server.close(),idleMs);
     idle.unref();
@@ -130,12 +139,22 @@ function createServer({cli=findCLI(),run=generate,idleMs=0}={}) {
     if(req.method==='GET') {
       if(req.url==='/api/status') {
         keepAlive();
-        return send(200,{app:'Promptcraft',codex:!!cli,desktop:!!idleMs,refinement:true,profiles:true});
+        return send(200,{app:'Promptcraft',version,codex:!!cli,desktop:!!idleMs,refinement:true,profiles:true});
       }
       const asset=assets.get(req.url.split('?')[0]);
       if(!asset) return send(404,{error:'Page not found.'});
       try {return send(200,await readFile(path.join(__dirname,'public',asset[0])),asset[1])}
       catch {return send(500,{error:'Cannot load this file.'})}
+    }
+    // A newer desktop process can claim the same localhost port. Close only
+    // this listener, leaving any in-flight Codex response to finish normally.
+    if(idleMs && req.method==='POST' && req.url==='/api/handoff'){
+      if(req.headers.origin || req.headers['sec-fetch-site'] ||
+        !isNewer(req.headers['x-promptcraft-version']))return send(403,{error:'Desktop launchers only.'});
+      res.setHeader('Connection','close');
+      clearTimeout(idle);
+      server.close();
+      return send(200,{released:true});
     }
     if(req.method!=='POST' || req.url!=='/api/generate') return send(404,{error:'Page not found.'});
     if(req.headers.origin!==origin || req.headers['content-type']!=='application/json') return send(403,{error:'Open Promptcraft from the local launcher.'});
@@ -191,17 +210,28 @@ if(require.main===module) {
       child.unref();
     }
   };
-  const server=createServer({idleMs:desktop?10*60*1000:0});
+  const server=createServer({idleMs:desktop?10*60*1000:0,...(check?{cli:null}:{})});
+  let handedOff=false;
   server.on('error',async err=>{
     if(err.code==='EADDRINUSE') {
       try {
-        const status=await fetch(baseURL+'/api/status',{signal:AbortSignal.timeout(1500)});
-        if((await status.json()).app==='Promptcraft') return launch();
+        const response=await fetch(baseURL+'/api/status',{redirect:'error',signal:AbortSignal.timeout(1500)});
+        const status=await response.json();
+        if(status.app==='Promptcraft') {
+          if(desktop && status.desktop && isNewer(version,status.version) && !handedOff){
+            handedOff=true;
+            const result=await fetch(baseURL+'/api/handoff',{method:'POST',redirect:'error',
+              headers:{'X-Promptcraft-Version':version},signal:AbortSignal.timeout(2500)});
+            if(result.ok && (await result.json()).released) return server.listen(port,host);
+          }
+          return launch();
+        }
       } catch {}
     }
     console.error('Could not start Promptcraft. '+err.message);
     process.exitCode=1;
   });
-  server.listen(check?0:port,host,launch);
+  server.once('listening',launch);
+  server.listen(check?0:port,host);
 }
-module.exports={createServer,findCLI,parseInput,cliArguments,generate};
+module.exports={createServer,findCLI,parseInput,cliArguments,generate,version,isNewer};

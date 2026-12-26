@@ -9,6 +9,7 @@ const state={preferCodex:true,history:true,items:[],...read()};
 let lastStored=JSON.stringify(read());
 let online=false, attachments=[], current=null, request=null, page='builder', toastTimer, copyTimer;
 let loadingFiles=null, statusReady=null;
+let desktopVersion='';
 let draftEpoch=0, canRefine=false, canProfile=false, comparing=false;
 const feedbackDrafts=new WeakMap();
 const selectedIndex=()=>current?.selected||0;
@@ -483,6 +484,7 @@ function confirmEdit(fn) {
 function settings() {
   const checked=v=>v?' checked':'';
   modal('Settings',
+    (desktopVersion?'<p><strong>Promptcraft v'+escapeHTML(desktopVersion)+' for Windows</strong>Promptcraft.exe checks GitHub at startup and installs new stable releases. Hold Shift while opening it to run the bundled version.</p>':'')+
     '<label class="option"><input type="radio" name="provider" value="codex"'+checked(usingAI())+(online?'':' disabled')+'><span><b>Codex</b>'+
     (online?'Uses your signed-in Codex CLI. Generating sends your idea, applied project details, constraints and attached text to Codex and uses your account allowance.':
       'Run Start Promptcraft.cmd with Node.js installed and the Codex CLI signed in to enable AI generation.')+'</span></label>'+
@@ -720,6 +722,8 @@ function init(){
     canProfile=!!data.profiles;
     showConnection();
     if(data.desktop) {
+      desktopVersion=data.version||'';
+      if(desktopVersion)document.title='Promptcraft v'+desktopVersion+' · Codex prompt builder';
       const keepAlive=setInterval(()=>fetch('/api/status').catch(()=>clearInterval(keepAlive)),45000);
     }
   }).catch(()=>{});

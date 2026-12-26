@@ -1,10 +1,22 @@
-Promptcraft 1.0.0 for Windows x64
+Promptcraft 1.1.0 for Windows x64
 
 1. Extract the whole ZIP. Keep the folders and launcher together.
 2. Open Promptcraft.exe. A local server starts on 127.0.0.1 and opens a window.
 3. Start a new prompt and write the change you want. Click Scan folder to
    create a project profile. Review it before applying it.
 4. Generate, refine, compare versions, then copy or download the prompt.
+
+Updates
+
+Keep opening this copy of Promptcraft.exe. It checks GitHub on startup.
+When a stable Windows update is available, it starts automatically after
+five seconds. Choose Update and open to start immediately or Use current
+version to skip this time. You can also cancel during the download.
+
+Promptcraft verifies the download and tests the new launcher before
+switching. Offline starts use the last verified copy. Hold Shift while
+opening Promptcraft.exe to bypass the check and use the bundled version.
+Settings shows the running version. No GitHub account is needed.
 
 This unsigned Windows build includes Node.js. You do not need to install it.
 To enable AI generation, install the Codex CLI and sign in on your computer.
@@ -16,7 +28,7 @@ profile, constraints and text attachments only when you generate with Codex.
 Check the profile for sensitive names and clear unwanted history in Settings.
 
 If a window does not appear, open http://127.0.0.1:47321 while the app runs.
-For startup troubleshooting, run Start Promptcraft.cmd.
+For startup troubleshooting, run runtime\node.exe server.cjs from this folder.
 
 Guide and updates    https://github.com/nathanpannn/Promptcraft
 Node.js notices      runtime/LICENSE.txt
