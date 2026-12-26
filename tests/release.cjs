@@ -31,6 +31,9 @@ async function test(){
       await page.goto(url);
       assert.deepEqual(errors,[]);
       assert.equal(await page.innerText('#connection'),'Local generator');
+      await page.click('#settings');
+      assert.equal(await page.getAttribute('#release-notes','href'),'https://github.com/nathanpannn/Promptcraft/releases/latest');
+      await page.click('#settings-ok');
       assert.ok(await page.evaluate(async()=>{
         await document.fonts.ready;
         return document.querySelector('.brand img').naturalWidth>0&&

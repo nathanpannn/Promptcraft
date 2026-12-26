@@ -2,7 +2,7 @@
 
 Turn a short idea into a detailed prompt for the Codex session working on your project. Scan a folder to find the relevant files and technologies, refine the plan and compare versions before handing it off.
 
-**[Download for Windows x64](https://github.com/nathanpannn/Promptcraft/releases/download/v1.1.0/Promptcraft-v1.1.0-Windows-x64.zip)** · **[Try it in your browser](https://nathanpannn.github.io/Promptcraft/)** · **[Download offline HTML](https://github.com/nathanpannn/Promptcraft/releases/latest/download/Promptcraft.html)** · [Release notes](https://github.com/nathanpannn/Promptcraft/releases/latest)
+**[Latest Windows x64 release](https://github.com/nathanpannn/Promptcraft/releases/latest)** · **[Try it in your browser](https://nathanpannn.github.io/Promptcraft/)** · **[Download offline HTML](https://github.com/nathanpannn/Promptcraft/releases/latest/download/Promptcraft.html)** · [Build status](https://github.com/nathanpannn/Promptcraft/actions/workflows/release.yml)
 
 ![Promptcraft turning a request for better sky, reflections and shadows into an implementation plan](Preview.png)
 
@@ -16,7 +16,7 @@ Turn a short idea into a detailed prompt for the Codex session working on your p
 
 ## Windows updates
 
-**Coming from v1.0.0?** Download the v1.1.0 Windows ZIP once and extract it to a new folder. Close the old windows and allow the previous local server up to ten minutes to stop. Open the new **Promptcraft.exe** and keep using that file or its shortcut. The desktop window title and Settings show the running version.
+**Coming from v1.0.0?** Download the [latest Windows ZIP](https://github.com/nathanpannn/Promptcraft/releases/latest) once and extract it to a new folder. Close the old windows and allow the previous local server up to ten minutes to stop. Open the new **Promptcraft.exe** and keep using that file or its shortcut. The desktop window title and Settings show the running version. Open Settings for a link to its release notes.
 
 The launcher checks this repository’s latest stable release at startup. When a newer Windows package is available, installation starts after five seconds. Choose **Update and open** to start right away or **Use current version** to skip. You can also cancel during the download. A slow or unavailable GitHub connection leaves the current app usable. No GitHub login is required.
 
@@ -97,13 +97,24 @@ The server listens only on 127.0.0.1. History and bookmarks use browser storage.
 
 If the launcher cannot find Codex, sign in to the CLI and reopen the app. You can set the environment variable `PROMPTCRAFT_CODEX` to the full path of the Codex executable. Use `PROMPTCRAFT_PORT` for an alternate port if the default is occupied.
 
+## Automatic releases
+
+Once an app or packaging change reaches `main`, [Publish Promptcraft](https://github.com/nathanpannn/Promptcraft/actions/workflows/release.yml) chooses the next patch version from the stable Git tags. It tests the app on Windows, stamps the version into the launcher, server and guide, and verifies the packaged ZIP with the desktop updater. The tests use a simulated Codex connection. No account credentials are needed.
+
+The workflow checks each GitHub upload against its SHA-256 digest before publishing a stable release. It ships the Windows ZIP, offline HTML and checksums together, then deploys that same HTML to GitHub Pages. Windows v1.1.0 and newer pick up the release on startup.
+
+Documentation, examples and test-only edits skip publication. A burst of pushes can share one release. Each run compares the latest commit with the last stable tag, so the release includes any earlier changes still waiting to ship. A superseded build cannot replace a newer release.
+
+If a job fails, open the run in Actions and rerun the failed jobs. A retry can resume the workflow’s own unpublished draft. To retry the current branch manually, choose **Run workflow** on `main`. A commit with a stable tag will not receive a second version. For a failed Pages deployment, rerun the Pages job from the original release run.
+
 ## Development
 
-- Run `node release/browser.cjs` to regenerate the single-file Pages build at `docs/index.html` and the identical offline download at `dist/Promptcraft.html`. GitHub Pages serves the `/docs` folder on `main`.
+- Run `npm ci --ignore-scripts` to install the locked browser test tools. Chrome must be available. These dependencies are only used during development.
+- Run `node release/browser.cjs` to regenerate the single-file Pages preview at `docs/index.html` and the identical offline download at `dist/Promptcraft.html`. Both are local build outputs.
 - Run `.\release\build.ps1` in PowerShell on Windows x64 to build the portable ZIP, browser file and checksums in `dist`. The script uses the .NET Framework C# compiler, checks the pinned Node.js executable and license, and runs the launcher startup check. It downloads the official runtime or notices if necessary.
 - Run `node tests/release.cjs` with Playwright and Chrome after building to test the standalone file and a locally served copy of the Pages site.
 
-- Run `node --test tests/*.test.cjs` for the offline planner, comparison and local service tests.
+- Run `npm test` for unit tests, including the release planner and publisher. Run `npm run test:browser` after building the browser files for all five browser suites.
 - Run `node tests/revisions.cjs` with Playwright and Chrome for offline and controlled revision tests.
 - Run `node tests/profiles.cjs` with Playwright and Chrome for project management, import, privacy, storage failures and revision isolation.
 - Run `node tests/folders.cjs` with Playwright and Chrome for the folder input, browser directory handles, cancellation, rescan, local file mode, isolated Codex requests and a local scan of Promptcraft itself.
@@ -113,7 +124,7 @@ If the launcher cannot find Codex, sign in to the CLI and reopen the app. You ca
 - Run `node tests/browser.cjs` with Playwright and Chrome available for an end-to-end browser test. It uses a simulated child process for the Codex response, including cancellation and error paths.
 - Run `node server.cjs --check` or `Promptcraft.exe --check` to check startup without opening a window.
 - Run `.\tests\updates.ps1` after building the Windows ZIP to test metadata filtering, download verification, version checks, startup failures, offline reuse and changed files. Add `-Live` to test the current public GitHub package in an isolated folder.
-- Rebuild the Windows launcher using `csc /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico /out:Promptcraft.exe /reference:System.Security.dll,System.IO.Compression.dll,System.Web.Extensions.dll Launcher.cs Updates.cs UpdateWindow.cs`. The icon is included. To regenerate it from the vector mark, run `node make-icon.cjs` with Sharp available.
-- To ship a desktop update, change the three-part version in `server.cjs`, `Launcher.cs`, `release/build.ps1` and the user documentation together. Build, test and publish a stable release tagged `vX.Y.Z` with the matching `Promptcraft-vX.Y.Z-Windows-x64.zip` asset. The updater accepts releases and uploads from the repository owner or GitHub Actions.
+- A local Windows build uses the exact tag on a released checkout or the next patch number on an unreleased checkout. Run `git fetch --tags` first. An explicit `-Version X.Y.Z` also works when building a source archive without Git metadata.
+- Write descriptive commit subjects for the automatically generated notes. For a curated announcement, include `release/vX.Y.Z.md` for the next version. The workflow uses its built-in GitHub token and needs no personal token or manual tag.
 
 The [landscape](public/dawn.png) uses the built-in imagegen tool. See [ARTWORK.md](ARTWORK.md) for the generation prompt. Inter is bundled under its [SIL Open Font License](public/Inter-LICENSE.txt).

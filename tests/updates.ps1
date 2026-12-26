@@ -1,4 +1,4 @@
-param([switch]$Live)
+param([switch]$Live,[string]$Version)
 $ErrorActionPreference='Stop'
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
@@ -9,7 +9,10 @@ try {
     if ($Live) {
         & .\.work\updates-test.exe --live
     } else {
-        $tag = 'v' + (Get-Content -LiteralPath 'server.cjs' -Raw | Select-String -Pattern "const version='([\d.]+)'").Matches[0].Groups[1].Value
+        $line = Get-Content -LiteralPath 'dist\SHA256SUMS.txt' -TotalCount 1
+        if ($line -cnotmatch '^[0-9a-f]{64}  Promptcraft-(v\d+\.\d+\.\d+)-Windows-x64\.zip$') {throw 'Missing release checksum'}
+        $tag = $Matches[1]
+        if ($Version -and $tag -ne "v$Version") {throw 'Unexpected Windows version'}
         & .\.work\updates-test.exe $tag "dist\Promptcraft-$tag-Windows-x64.zip"
     }
     if ($LASTEXITCODE) {throw 'Update checks failed'}

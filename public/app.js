@@ -485,6 +485,8 @@ function settings() {
   const checked=v=>v?' checked':'';
   modal('Settings',
     (desktopVersion?'<p><strong>Promptcraft v'+escapeHTML(desktopVersion)+' for Windows</strong>Promptcraft.exe checks GitHub at startup and installs new stable releases. Hold Shift while opening it to run the bundled version.</p>':'')+
+    '<a class="link" id="release-notes" target="_blank" rel="noopener noreferrer" href="https://github.com/nathanpannn/Promptcraft/releases/'+
+      (desktopVersion?'tag/v'+encodeURIComponent(desktopVersion):'latest')+'">'+(desktopVersion?'What’s new in v'+escapeHTML(desktopVersion):'View the latest release')+' '+icon('right')+'</a>'+
     '<label class="option"><input type="radio" name="provider" value="codex"'+checked(usingAI())+(online?'':' disabled')+'><span><b>Codex</b>'+
     (online?'Uses your signed-in Codex CLI. Generating sends your idea, applied project details, constraints and attached text to Codex and uses your account allowance.':
       'Run Start Promptcraft.cmd with Node.js installed and the Codex CLI signed in to enable AI generation.')+'</span></label>'+

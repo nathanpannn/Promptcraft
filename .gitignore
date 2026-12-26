@@ -1,5 +1,7 @@
 .work/
 dist/
+docs/index.html
+docs/.nojekyll
 node_modules/
 runtime/
 *.exe

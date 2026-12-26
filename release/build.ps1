@@ -1,12 +1,19 @@
 # Run in PowerShell on 64-bit Windows. No sign-in or publishing is performed.
+param([string]$Version)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = 'v1.1.0'
 $nodeVersion = 'v26.13.1'
 $binaryHash = 'F5109DC868EC38703AD8F305E0ACEECE717CB60D4889873F434017AF4E96CCCB'
 $licenseHash = '8E603AA87C70D36E497004F0DEC63111511CB61B7D65ACE12E10EA791599286C'
 Push-Location -LiteralPath $root
 try {
+    if (!$Version) {
+        $Version = & node release/plan.cjs --local
+        if ($LASTEXITCODE) {throw 'Fetch the release tags or specify -Version X.Y.Z'}
+    }
+    if ($Version -cnotmatch '\A(?:0|[1-9]\d{0,4})(?:\.(?:0|[1-9]\d{0,4})){2}\z' -or
+        ($Version.Split('.') | Where-Object {[int]$_ -gt 65534})) {throw 'Invalid release version'}
+    $tag = "v$Version"
     $dist = New-Item -Path 'dist' -ItemType Directory -Force
     $cache = New-Item -Path '.work' -ItemType Directory -Force
     $stage = New-Item -Path (Join-Path $cache.FullName ([Guid]::NewGuid().ToString('N'))) -ItemType Directory
@@ -31,23 +38,31 @@ try {
     if ($LASTEXITCODE) {throw 'Browser build failed'}
     $launcher = Join-Path $app.FullName 'Promptcraft.exe'
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico "/out:$launcher" /reference:System.Security.dll,System.IO.Compression.dll,System.Web.Extensions.dll Launcher.cs Updates.cs UpdateWindow.cs
+    # Stamp only the temporary build. A release never needs a version-bump commit.
+    $versionFile = Join-Path $stage.FullName 'Version.cs'
+    Set-Content -LiteralPath $versionFile -Value ('[assembly: System.Reflection.AssemblyVersion("' + $Version + '.0")]') -Encoding ASCII
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32icon:Promptcraft.ico "/out:$launcher" /reference:System.Security.dll,System.IO.Compression.dll,System.Web.Extensions.dll Launcher.cs Updates.cs UpdateWindow.cs $versionFile
     if ($LASTEXITCODE) {throw 'Launcher build failed'}
     $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($launcher).Version.ToString(3)
-    if ("v$assemblyVersion" -ne $version -or !(Select-String -LiteralPath 'server.cjs' -SimpleMatch "const version='$assemblyVersion';")) {
-        throw 'Launcher, server and release versions disagree'
-    }
-    foreach ($file in @('Start Promptcraft.cmd','server.cjs','release\START HERE.txt')) {
-        Copy-Item -LiteralPath $file -Destination $app.FullName
-    }
+    $serverFile = Join-Path $app.FullName 'server.cjs'
+    $source = Get-Content -LiteralPath 'server.cjs' -Raw -Encoding utf8
+    $stamped = $source -replace "const version='\d+\.\d+\.\d+';", "const version='$Version';"
+    [IO.File]::WriteAllText($serverFile,$stamped)
+    Copy-Item -LiteralPath 'Start Promptcraft.cmd' -Destination $app.FullName
+    $guide = (Get-Content -LiteralPath 'release\START HERE.txt' -Raw -Encoding utf8).Replace('{version}',$Version)
+    [IO.File]::WriteAllText((Join-Path $app.FullName 'START HERE.txt'),$guide)
     foreach ($file in @('app.js','brief.js','comparison.js','dawn.png','evidence.js','folder-profile.js','folder.js',
         'icons.js','index.html','Inter-LICENSE.txt','inter.woff2','mark.svg','planner.js','profiles.js','style.css','techniques.js')) {
         Copy-Item -LiteralPath (Join-Path 'public' $file) -Destination $public.FullName
     }
+    $serverVersion = & $node -p "require(process.argv[1]).version" $serverFile
+    if ($LASTEXITCODE -or $assemblyVersion -ne $Version -or $serverVersion -ne $Version) {
+        throw 'Launcher, server and release versions disagree'
+    }
     $check = Start-Process -FilePath $launcher -ArgumentList '--check' -WindowStyle Hidden -Wait -PassThru
     if ($check.ExitCode) {throw 'Packaged launcher failed its startup check'}
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $name = "Promptcraft-$version-Windows-x64.zip"
+    $name = "Promptcraft-$tag-Windows-x64.zip"
     $zip = Join-Path $stage.FullName $name
     [IO.Compression.ZipFile]::CreateFromDirectory($app.FullName,$zip,[IO.Compression.CompressionLevel]::Optimal,$true)
     Move-Item -LiteralPath $zip -Destination (Join-Path $dist.FullName $name) -Force

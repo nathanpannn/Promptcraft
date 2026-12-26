@@ -1,0 +1,11 @@
+{
+  "name": "promptcraft",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tests/release.cjs && node tests/browser.cjs && node tests/revisions.cjs && node tests/profiles.cjs && node tests/folders.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

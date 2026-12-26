@@ -3,4 +3,3 @@
 *.woff2 binary
 *.png binary
 *.ico binary
-docs/index.html -text linguist-generated=true

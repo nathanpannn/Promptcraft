@@ -36,6 +36,8 @@ internal static class UpdateTests {
         var current = new Version(1,9,0);
         string good = Sample("v1.10.0");
         Check(Updates.Newer(good,current).Version == new Version(1,10,0),"numeric version comparison");
+        Check(Updates.Newer(good.Replace("login\":\"nathanpannn","login\":\"github-actions[bot]"),current) != null,
+            "GitHub Actions release and asset publisher");
         foreach (var tag in new [] {"v1.9.0","v1.8.99","1.10.0","v2.0.0-beta","v1.10.0.0","v1.010.0","v2.0","v65535.1.0","v2.0.0\n"})
             Check(Updates.Newer(Sample(tag),current) == null,"bad tag " + tag);
         foreach (var json in new [] {

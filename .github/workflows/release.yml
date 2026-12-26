@@ -1,0 +1,121 @@
+name: Publish Promptcraft
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Finish in-flight uploads. A queued run includes every change since the last tag.
+concurrency:
+  group: promptcraft-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'nathanpannn/Promptcraft' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      previous: ${{ steps.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - name: Choose the next stable version
+        id: plan
+        run: node release/plan.cjs
+      - name: Install locked test tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run unit and publication tests
+        run: npm test
+      - name: Build portable Windows and standalone browser packages
+        if: steps.plan.outputs.version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: .\release\build.ps1 -Version $env:VERSION
+      - name: Check the package with the Windows updater
+        if: steps.plan.outputs.version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: .\tests\updates.ps1 -Version $env:VERSION
+      - name: Exercise Chrome, the offline file and the local Codex bridge with test data
+        if: steps.plan.outputs.version
+        run: npm run test:browser
+      - name: Transfer only the tested release files
+        if: steps.plan.outputs.version
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: promptcraft-${{ github.run_id }}
+          path: |
+            dist/Promptcraft-v${{ steps.plan.outputs.version }}-Windows-x64.zip
+            dist/Promptcraft.html
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+          overwrite: true
+
+  publish:
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.release.outputs.published }}
+      site: ${{ steps.site.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: promptcraft-${{ github.run_id }}
+          path: dist
+      - name: Prepare the tested HTML for GitHub Pages
+        id: site
+        run: |
+          mkdir -p site
+          cp dist/Promptcraft.html site/index.html
+          echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+          name: ${{ steps.site.outputs.name }}
+      - name: Verify release files, upload a draft and publish together
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          PREVIOUS: ${{ needs.build.outputs.previous }}
+        run: node release/publish.cjs
+
+  pages:
+    needs: publish
+    if: needs.publish.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy the released HTML
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.publish.outputs.site }}

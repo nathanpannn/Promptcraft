@@ -7,7 +7,6 @@ using System.Reflection;
 [assembly: AssemblyTitle("Promptcraft")]
 [assembly: AssemblyDescription("Local Codex prompt builder")]
 [assembly: AssemblyProduct("Promptcraft")]
-[assembly: AssemblyVersion("1.1.0.0")]
 
 internal static class Launcher {
     [STAThread]
